@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; frame-src 'none'; base-uri 'none'; form-action 'self'">
+
+    <title>WebReplay</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        :root {
+            color-scheme: dark;
+            font: 14px/1.5 system-ui, sans-serif;
+            color: #fff;
+            background: #000;
+        }
+
+        [hidden] { display: none !important; }
+
+        body {
+            margin: 0;
+            min-height: 100dvh;
+            padding: 48px 24px;
+            background: #000;
+        }
+
+        main {
+            max-width: 1050px;
+            margin: auto;
+        }
+
+        main:not(:has(#document:not([hidden]))) {
+            min-height: calc(100dvh - 96px);
+            display: grid;
+            align-content: center;
+        }
+
+        .search {
+            width: min(100%, 560px);
+            margin: 0 auto;
+        }
+
+        form {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px;
+            border: 1px solid #444;
+            border-radius: 15px;
+            background: #000;
+            box-shadow: none;
+        }
+
+        form:focus-within { border-color: #999; }
+
+        input, button { font: inherit; }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 13px;
+            background: transparent;
+            color: #fff;
+            border: 0;
+            outline: 0;
+        }
+
+        input::placeholder { color: #919191; }
+
+        button {
+            padding: 11px 22px;
+            border: 1px solid #eee;
+            border-radius: 10px;
+            background: #fff;
+            color: #111;
+            font-weight: 650;
+            cursor: pointer;
+            box-shadow: inset 0 1px #fff;
+        }
+
+        button:hover:not(:disabled) { background: #fff; }
+
+        button:disabled {
+            opacity: .55;
+            cursor: wait;
+        }
+
+        button:focus-visible, a:focus-visible {
+            outline: 2px solid #fff;
+            outline-offset: 3px;
+        }
+
+        #status {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: #bdbdbd;
+            font-size: 12px;
+            margin: 14px 0 0;
+        }
+
+        #status-text {
+            flex: 1;
+            overflow-wrap: anywhere;
+        }
+
+        .spinner {
+            width: 14px;
+            height: 14px;
+            flex: none;
+            border: 2px solid #444;
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin .8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        #cancel {
+            background: #171717;
+            border-color: #444;
+            color: #ccc;
+            padding: 4px 10px;
+            box-shadow: none;
+            font-size: 12px;
+        }
+
+        #cancel:hover { background: #303030; }
+
+        progress {
+            width: 100%;
+            height: 3px;
+            display: block;
+            margin-top: 12px;
+            border: 0;
+            appearance: none;
+            background: #333;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        progress::-webkit-progress-bar { background: #333; }
+        progress::-webkit-progress-value { background: #eee; }
+        progress::-moz-progress-bar { background: #eee; }
+
+        #document { margin-top: 58px; }
+
+        .document-head {
+            padding: 0 0 19px;
+            border-bottom: 1px solid #323232;
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 28px;
+            letter-spacing: -.05em;
+            overflow-wrap: anywhere;
+        }
+
+        #summary {
+            color: #aaa;
+            font-size: 12px;
+        }
+
+        .year-group { margin-top: 38px; }
+
+        h2 {
+            margin: 0 0 20px;
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: -.04em;
+        }
+
+        .entry {
+            display: grid;
+            grid-template-columns: 102px minmax(0, 1fr);
+            position: relative;
+            padding-bottom: 26px;
+        }
+
+        .entry::before {
+            content: "";
+            position: absolute;
+            left: 87px;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: #333;
+        }
+
+        .entry:last-child::before {
+            bottom: 24px;
+        }
+
+        .entry time {
+            position: relative;
+            color: #bdbdbd;
+            font-size: 12px;
+            font-variant-numeric: tabular-nums;
+            padding-top: 14px;
+        }
+
+        .entry time::after {
+            content: "";
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #eee;
+            position: absolute;
+            right: 11px;
+            top: 20px;
+            box-shadow: 0 0 0 4px #101010;
+        }
+
+        figure {
+            margin: 0;
+            min-width: 0;
+            padding: 7px;
+            border: 1px solid #3b3b3b;
+            border-radius: 15px;
+            background: #000;
+            box-shadow: none;
+            break-inside: avoid;
+        }
+
+        figure img {
+            display: block;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            object-fit: contain;
+            background: #fff;
+            border-radius: 9px;
+        }
+
+        figcaption {
+            display: flex;
+            justify-content: flex-end;
+            padding: 7px 5px 2px;
+        }
+
+        a {
+            color: #b5b5b5;
+            font-size: 11px;
+            text-decoration: none;
+        }
+
+        a:hover {
+            color: #fff;
+            text-decoration: underline;
+        }
+
+        @media (max-width: 650px) {
+            body { padding: 24px 12px; }
+
+            main:not(:has(#document:not([hidden]))) {
+                min-height: calc(100dvh - 48px);
+            }
+
+            #document { margin-top: 34px; }
+
+            .entry {
+                grid-template-columns: 61px minmax(0, 1fr);
+            }
+
+            .entry::before { left: 50px; }
+            .entry time::after { right: 7px; }
+            .entry time { font-size: 10px; }
+
+            figure {
+                padding: 4px;
+                border-radius: 11px;
+            }
+        }
+
+        @media print {
+            :root {
+                color-scheme: light;
+                color: #000;
+                background: #fff;
+            }
+
+            body {
+                padding: 0;
+                background: #fff;
+            }
+
+            .search { display: none; }
+            #document { margin-top: 0; }
+
+            figure {
+                background: #fff;
+                border-color: #ccc;
+                box-shadow: none;
+            }
+
+            .entry { break-inside: avoid; }
+            .entry time, #summary, a { color: #333; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .spinner { animation-duration: 2s; }
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <div class="search">
+            <form id="search">
+                <input id="url"
+                    placeholder="https://example.com"
+                    aria-label="Website URL"
+                    autocomplete="url"
+                    spellcheck="false"
+                    required>
+
+                <button id="submit">Enter</button>
+            </form>
+
+            <div id="status" role="status" aria-live="polite" hidden>
+                <span id="spinner" class="spinner" hidden></span>
+                <span id="status-text"></span>
+                <button id="cancel" type="button" hidden>Stop</button>
+            </div>
+
+            <progress id="progress" max="1" value="0" hidden></progress>
+        </div>
+
+        <section id="document" hidden>
+            <header class="document-head">
+                <h1 id="domain"></h1>
+            </header>
+
+            <div id="gallery"></div>
+        </section>
+    </main>
+
+    <script>
+        const $ = id => document.getElementById(id);
+
+        const bases = {
+            arquivo: "https://arquivo.pt/noFrame/replay/",
+            wayback: "https://web.archive.org/web/"
+        };
+
+        const formatter = new Intl.DateTimeFormat("en", {
+            month: "long",
+            timeZone: "UTC"
+        });
+
+        let controller = null;
+
+        function status(message, loading = false) {
+            $("status").hidden = !message;
+            $("status-text").textContent = message;
+            $("spinner").hidden = !loading;
+            $("cancel").hidden = !loading;
+        }
+
+        function delay(ms, signal) {
+            return new Promise((resolve, reject) => {
+                if (signal.aborted)
+                    return reject(signal.reason);
+
+                const abort = () => {
+                    clearTimeout(timer);
+                    reject(signal.reason);
+                };
+
+                const timer = setTimeout(() => {
+                    signal.removeEventListener("abort", abort);
+                    resolve();
+                }, ms);
+
+                signal.addEventListener("abort", abort, { once: true });
+            });
+        }
+
+        async function post(path, body, signal) {
+            for (let attempt = 0; ; attempt++) {
+                const response = await fetch(path, {
+                    method: "POST",
+                    headers: { "X-WebReplay": "1" },
+                    body,
+                    signal
+                });
+
+                if (response.ok)
+                    return response;
+
+                const error = Error(
+                    await response.text() || `HTTP ${response.status}`
+                );
+
+                error.status = response.status;
+
+                if (!attempt && [502, 503, 504].includes(error.status)) {
+                    await delay(2500, signal);
+                    continue;
+                }
+
+                throw error;
+            }
+        }
+
+        function canFallback(error) {
+            return [429, 502, 503, 504].includes(error.status);
+        }
+
+        function monthly(rows, source) {
+            if (!Array.isArray(rows))
+                throw Error("Invalid archive response.");
+
+            const months = new Map();
+
+            for (const [date, url] of rows.filter(row =>
+                Array.isArray(row)
+                && typeof row[0] === "string"
+                && /^\d{14}$/.test(row[0])
+                && typeof row[1] === "string"
+                && /^https?:\/\//i.test(row[1])
+            ).sort((a, b) => a[0].localeCompare(b[0]))) {
+
+                const key = date.slice(0, 6);
+
+                if (+key.slice(4) < 1 || +key.slice(4) > 12)
+                    continue;
+
+                if (!months.has(key))
+                    months.set(key, [date, url, source]);
+            }
+
+            return [...months.values()];
+        }
+
+        async function loadIndex(url, cursor, source, signal) {
+            let response;
+
+            if (source === "arquivo") {
+                try {
+                    response = await post(
+                        "/api", `${url}\n${cursor}`, signal
+                    );
+                } catch (error) {
+                    if (signal.aborted || !canFallback(error))
+                        throw error;
+
+                    source = "wayback";
+                }
+            }
+
+            if (source === "wayback") {
+                response = await post(
+                    "/wayback-api", `${url}\n${cursor}`, signal
+                );
+            }
+
+            const data = source === "arquivo"
+                ? (await response.text())
+                    .split(/\r?\n/)
+                    .filter(line => line.trim())
+                    .map(line => JSON.parse(line))
+                    .map(row => [String(row.timestamp ?? ""), row.url])
+                : await response.json();
+
+            const rows = monthly(data, source);
+
+            const count = source === "wayback"
+                ? Math.max(0, data.length - 1)
+                : data.length;
+
+            return {
+                rows,
+                source,
+                more: count >= 12
+            };
+        }
+
+        async function capture(row, signal) {
+            let [date, url, source] = row;
+
+            if (source === "arquivo") {
+                try {
+                    const response = await post(
+                        "/capture", `${date}\n${url}`, signal
+                    );
+
+                    return {
+                        path: await response.text(),
+                        link: `${bases.arquivo}${date}/${url}`
+                    };
+
+                } catch (error) {
+                    if (signal.aborted || !canFallback(error))
+                        throw error;
+                }
+
+                try {
+                    const response = await post(
+                        "/lookup", `${date}\n${url}`, signal
+                    );
+
+                    const data = await response.json();
+                    const closest = data.archived_snapshots?.closest;
+
+                    const match = closest?.url?.match(
+                        /^https?:\/\/web\.archive\.org\/web\/(\d{14})\/(https?:\/\/.+)$/i
+                    );
+
+                    if (!closest?.available || !match
+                        || match[1] !== closest.timestamp
+                        || match[1].slice(0, 6) !== date.slice(0, 6)) {
+                        throw Error("No Wayback capture in this month.");
+                    }
+
+                    [, date, url] = match;
+
+                } catch (error) {
+                    error.wayback = true;
+                    throw error;
+                }
+            }
+
+            try {
+                const response = await post(
+                    "/wayback-capture", `${date}\n${url}`, signal
+                );
+
+                return {
+                    path: await response.text(),
+                    link: `${bases.wayback}${date}/${url}`
+                };
+
+            } catch (error) {
+                error.wayback = true;
+                throw error;
+            }
+        }
+
+        function slot([date, url, source]) {
+            const year = date.slice(0, 4);
+
+            let group = $("gallery").querySelector(
+                `[data-year="${year}"]`
+            );
+
+            if (!group) {
+                group = document.createElement("section");
+
+                group.className = "year-group";
+                group.dataset.year = year;
+                group.hidden = true;
+
+                const heading = document.createElement("h2");
+
+                heading.textContent = year;
+
+                group.append(heading);
+                $("gallery").append(group);
+            }
+
+            const entry = document.createElement("article");
+
+            entry.className = "entry";
+            entry.hidden = true;
+
+            const time = document.createElement("time");
+
+            time.dateTime = `${year}-${date.slice(4, 6)}`;
+
+            time.textContent = formatter.format(
+                new Date(Date.UTC(+year, +date.slice(4, 6) - 1, 1))
+            );
+
+            const figure = document.createElement("figure");
+            const image = document.createElement("img");
+
+            image.width = 1280;
+            image.height = 720;
+            image.loading = "lazy";
+            image.decoding = "async";
+            image.alt = `Website snapshot, ${time.textContent} ${year}`;
+
+            const caption = document.createElement("figcaption");
+            const link = document.createElement("a");
+
+            link.href = `${bases[source]}${date}/${url}`;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "Original capture";
+
+            caption.append(link);
+            figure.append(image, caption);
+            entry.append(time, figure);
+            group.append(entry);
+
+            return { entry, image, group, link };
+        }
+
+        $("search").onsubmit = async event => {
+            event.preventDefault();
+
+            if (controller) return;
+
+            let url;
+
+            try {
+                const input = $("url").value.trim();
+
+                url = new URL(
+                    input.includes("://") ? input : `https://${input}`
+                );
+
+                if (!/^https?:$/.test(url.protocol)
+                    || url.username || url.password) {
+                    throw Error();
+                }
+
+                url.hash = "";
+
+            } catch {
+                return status("Enter a valid website URL.");
+            }
+
+            const run = new AbortController();
+
+            controller = run;
+
+            const { signal } = run;
+
+            $("submit").disabled = true;
+            $("submit").textContent = "Loading";
+            $("document").hidden = true;
+            $("gallery").replaceChildren();
+            $("progress").hidden = true;
+
+            status("Finding snapshots...", true);
+
+            let saved = 0;
+            let lastError = "";
+            let searchError = "";
+            let fatal = "";
+
+            try {
+                const first = await loadIndex(
+                    url.href, "first", "arquivo", signal
+                );
+
+                const rows = first.rows;
+
+                if (!rows.length)
+                    throw Error("No archived snapshots found.");
+
+                const entries = rows.map(slot);
+
+                $("domain").textContent = url.hostname;
+                $("document").hidden = false;
+                $("progress").hidden = false;
+
+                let done = 0;
+
+                const update = () => {
+                    $("progress").max = rows.length;
+                    $("progress").value = done;
+
+                    status("Loading snapshots...", true);
+                };
+
+                update();
+
+                const more = first.more ? (async () => {
+                    try {
+                        const last = rows.at(-1)[0];
+
+                        const year = +last.slice(0, 4);
+                        const month = +last.slice(4, 6);
+
+                        const cursor =
+                            `${year + (month === 12 ? 1 : 0)}` +
+                            String(month % 12 + 1).padStart(2, "0");
+
+                        const extra = (
+                            await loadIndex(
+                                url.href,
+                                cursor,
+                                first.source,
+                                signal
+                            )
+                        ).rows.filter(
+                            ([date]) => date.slice(0, 6) >= cursor
+                        );
+
+                        if (signal.aborted) return;
+
+                        entries.push(...extra.map(slot));
+                        rows.push(...extra);
+
+                        update();
+
+                    } catch (error) {
+                        if (!signal.aborted)
+                            searchError = error.message;
+                    }
+                })() : Promise.resolve();
+
+                // use one worker to avoid overloading either archive
+                for (let i = 0; !signal.aborted; i++) {
+                    if (i >= rows.length) {
+                        await more;
+
+                        if (signal.aborted || i >= rows.length)
+                            break;
+                    }
+
+                    const { entry, image, group, link } = entries[i];
+
+                    try {
+                        const result = await capture(rows[i], signal);
+
+                        if (!/^\/images\/[a-f0-9]{16}\.png$/.test(result.path))
+                            throw Error("Invalid screenshot path.");
+
+                        if (signal.aborted) break;
+
+                        image.src = result.path;
+                        link.href = result.link;
+                        entry.hidden = false;
+                        group.hidden = false;
+
+                        saved++;
+
+                    } catch (error) {
+                        if (signal.aborted) break;
+
+                        entry.remove();
+
+                        lastError = error.message;
+
+                        if (error.wayback && [429, 501].includes(error.status)) {
+                            fatal = error.status === 429
+                                ? "Both archives are temporarily unavailable."
+                                : error.message;
+
+                            run.abort();
+                            break;
+                        }
+                    }
+
+                    done++;
+                    update();
+                }
+
+                await more;
+
+                if (!saved)
+                    $("document").hidden = true;
+
+                status(fatal || (
+                    signal.aborted ? "" :
+                    searchError || (
+                        !saved
+                            ? `No usable snapshots found. ${lastError}`
+                            : ""
+                    )
+                ));
+
+            } catch (error) {
+                if (!saved)
+                    $("document").hidden = true;
+
+                status(signal.aborted ? "" : error.message);
+
+            } finally {
+                $("progress").hidden = true;
+                $("submit").disabled = false;
+                $("submit").textContent = "Enter";
+
+                controller = null;
+            }
+        };
+
+        $("cancel").onclick = () => controller?.abort();
+    </script>
+</body>
+</html>
