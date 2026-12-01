@@ -3,792 +3,639 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; frame-src 'none'; base-uri 'none'; form-action 'self'">
-
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; frame-src https://office.inled.es; base-uri 'none'; form-action 'self'">
     <title>WebReplay</title>
-
     <style>
         * { box-sizing: border-box; }
-
-        :root {
-            color-scheme: dark;
-            font: 14px/1.5 system-ui, sans-serif;
-            color: #fff;
-            background: #000;
-        }
-
+        :root { color-scheme: dark; font: 14px/1.5 system-ui, sans-serif; color: #fff; background: #000; }
         [hidden] { display: none !important; }
-
-        body {
-            margin: 0;
-            min-height: 100dvh;
-            padding: 48px 24px;
-            background: #000;
-        }
-
-        main {
-            max-width: 1050px;
-            margin: auto;
-        }
-
-        main:not(:has(#document:not([hidden]))) {
-            min-height: calc(100dvh - 96px);
-            display: grid;
-            align-content: center;
-        }
-
-        .search {
-            width: min(100%, 560px);
-            margin: 0 auto;
-        }
-
-        form {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 6px;
-            border: 1px solid #444;
-            border-radius: 15px;
-            background: #000;
-            box-shadow: none;
-        }
-
+        body { margin: 0; min-height: 100dvh; padding: 48px 24px; background: #000; }
+        main { max-width: 1050px; margin: auto; }
+        main:not(:has(#document:not([hidden]))) { min-height: calc(100dvh - 96px); display: grid; align-content: center; }
+        .search { width: min(100%, 560px); margin: auto; }
+        form { display: flex; gap: 8px; padding: 6px; border: 1px solid #444; border-radius: 15px; }
         form:focus-within { border-color: #999; }
-
-        input, button { font: inherit; }
-
-        input {
-            flex: 1;
-            min-width: 0;
-            padding: 13px;
-            background: transparent;
-            color: #fff;
-            border: 0;
-            outline: 0;
-        }
-
-        input::placeholder { color: #919191; }
-
-        button {
-            padding: 11px 22px;
-            border: 1px solid #eee;
-            border-radius: 10px;
-            background: #fff;
-            color: #111;
-            font-weight: 650;
-            cursor: pointer;
-            box-shadow: inset 0 1px #fff;
-        }
-
-        button:hover:not(:disabled) { background: #fff; }
-
-        button:disabled {
-            opacity: .55;
-            cursor: wait;
-        }
-
-        button:focus-visible, a:focus-visible {
-            outline: 2px solid #fff;
-            outline-offset: 3px;
-        }
-
-        #status {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-            color: #bdbdbd;
-            font-size: 12px;
-            margin: 14px 0 0;
-        }
-
-        #status-text {
-            flex: 1;
-            overflow-wrap: anywhere;
-        }
-
-        .spinner {
-            width: 14px;
-            height: 14px;
-            flex: none;
-            border: 2px solid #444;
-            border-top-color: #fff;
-            border-radius: 50%;
-            animation: spin .8s linear infinite;
-        }
-
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-
-        #cancel {
-            background: #171717;
-            border-color: #444;
-            color: #ccc;
-            padding: 4px 10px;
-            box-shadow: none;
-            font-size: 12px;
-        }
-
-        #cancel:hover { background: #303030; }
-
-        progress {
-            width: 100%;
-            height: 3px;
-            display: block;
-            margin-top: 12px;
-            border: 0;
-            appearance: none;
-            background: #333;
-            border-radius: 10px;
-            overflow: hidden;
-        }
-
+        input, button, select { font: inherit; }
+        #url { flex: 1; min-width: 0; padding: 13px; background: transparent; color: #fff; border: 0; outline: 0; }
+        button, .button, select { border: 1px solid #444; border-radius: 8px; background: #000; color: #fff; padding: 7px 12px; cursor: pointer; text-decoration: none; }
+        #submit { padding: 11px 22px; background: #fff; color: #000; border-color: #fff; font-weight: 650; }
+        button:hover:not(:disabled), .button:hover { border-color: #aaa; }
+        button:disabled { opacity: .35; cursor: default; }
+        button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+        #status { display: flex; align-items: center; gap: 9px; color: #aaa; font-size: 12px; margin-top: 14px; }
+        #status-text { flex: 1; overflow-wrap: anywhere; }
+        .spinner { width: 14px; height: 14px; flex: none; border: 2px solid #444; border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        #cancel { padding: 4px 10px; font-size: 12px; }
+        progress { display: block; width: 100%; height: 3px; margin-top: 12px; border: 0; appearance: none; background: #333; }
         progress::-webkit-progress-bar { background: #333; }
-        progress::-webkit-progress-value { background: #eee; }
-        progress::-moz-progress-bar { background: #eee; }
-
+        progress::-webkit-progress-value { background: #fff; }
+        progress::-moz-progress-bar { background: #fff; }
         #document { margin-top: 58px; }
-
-        .document-head {
-            padding: 0 0 19px;
-            border-bottom: 1px solid #323232;
-            display: flex;
-            align-items: baseline;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        h1 {
-            margin: 0;
-            font-size: 28px;
-            letter-spacing: -.05em;
-            overflow-wrap: anywhere;
-        }
-
-        #summary {
-            color: #aaa;
-            font-size: 12px;
-        }
-
+        .document-head { padding-bottom: 19px; border-bottom: 1px solid #333; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        h1 { margin: 0; font-size: 28px; letter-spacing: -.05em; overflow-wrap: anywhere; }
+        .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
         .year-group { margin-top: 38px; }
-
-        h2 {
-            margin: 0 0 20px;
-            font-size: 24px;
-            font-weight: 600;
-            letter-spacing: -.04em;
-        }
-
-        .entry {
-            display: grid;
-            grid-template-columns: 102px minmax(0, 1fr);
-            position: relative;
-            padding-bottom: 26px;
-        }
-
-        .entry::before {
-            content: "";
-            position: absolute;
-            left: 87px;
-            top: 0;
-            bottom: 0;
-            width: 1px;
-            background: #333;
-        }
-
-        .entry:last-child::before {
-            bottom: 24px;
-        }
-
-        .entry time {
-            position: relative;
-            color: #bdbdbd;
-            font-size: 12px;
-            font-variant-numeric: tabular-nums;
-            padding-top: 14px;
-        }
-
-        .entry time::after {
-            content: "";
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: #eee;
-            position: absolute;
-            right: 11px;
-            top: 20px;
-            box-shadow: 0 0 0 4px #101010;
-        }
-
-        figure {
-            margin: 0;
-            min-width: 0;
-            padding: 7px;
-            border: 1px solid #3b3b3b;
-            border-radius: 15px;
-            background: #000;
-            box-shadow: none;
-            break-inside: avoid;
-        }
-
-        figure img {
-            display: block;
-            width: 100%;
-            aspect-ratio: 16 / 9;
-            object-fit: contain;
-            background: #fff;
-            border-radius: 9px;
-        }
-
-        figcaption {
-            display: flex;
-            justify-content: flex-end;
-            padding: 7px 5px 2px;
-        }
-
-        a {
-            color: #b5b5b5;
-            font-size: 11px;
-            text-decoration: none;
-        }
-
-        a:hover {
-            color: #fff;
-            text-decoration: underline;
-        }
-
+        h2 { margin: 0 0 20px; font-size: 24px; font-weight: 600; }
+        .entry { display: grid; grid-template-columns: 102px minmax(0, 1fr); position: relative; padding-bottom: 26px; }
+        .entry::before { content: ""; position: absolute; left: 87px; top: 0; bottom: 0; width: 1px; background: #333; }
+        .entry:last-child::before { bottom: 24px; }
+        .entry time { position: relative; color: #fff; font-size: 12px; padding-top: 14px; }
+        .entry time::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #fff; position: absolute; right: 11px; top: 20px; }
+        figure { margin: 0; min-width: 0; padding: 7px; border: 1px solid #333; border-radius: 12px; background: #000; break-inside: avoid; }
+        figure img, .comparison img { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: contain; background: #fff; border-radius: 7px; }
+        figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 9px 5px 2px; }
+        figcaption .tools { margin-left: auto; }
+        figcaption button, figcaption .button { font-size: 11px; padding: 5px 9px; }
+        a { color: #aaa; font-size: 11px; }
+        a:hover { color: #fff; }
+        dialog { width: min(1250px, 94vw); max-height: 90dvh; padding: 22px; background: #000; color: #fff; border: 1px solid #444; border-radius: 14px; }
+        dialog::backdrop { background: #000c; }
+        .dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .dialog-head h2 { margin: 0; }
+        .comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+        .comparison select { display: block; width: 100%; margin-bottom: 8px; }
         @media (max-width: 650px) {
             body { padding: 24px 12px; }
-
-            main:not(:has(#document:not([hidden]))) {
-                min-height: calc(100dvh - 48px);
-            }
-
+            main:not(:has(#document:not([hidden]))) { min-height: calc(100dvh - 48px); }
             #document { margin-top: 34px; }
-
-            .entry {
-                grid-template-columns: 61px minmax(0, 1fr);
-            }
-
+            .entry { grid-template-columns: 61px minmax(0, 1fr); }
             .entry::before { left: 50px; }
             .entry time::after { right: 7px; }
             .entry time { font-size: 10px; }
-
-            figure {
-                padding: 4px;
-                border-radius: 11px;
-            }
+            figure { padding: 4px; }
+            .comparison { grid-template-columns: 1fr; }
         }
-
         @media print {
-            :root {
-                color-scheme: light;
-                color: #000;
-                background: #fff;
-            }
-
-            body {
-                padding: 0;
-                background: #fff;
-            }
-
-            .search { display: none; }
+            :root, body { color: #000; background: #fff; }
+            body { padding: 0; }
+            .search, .tools, dialog { display: none !important; }
             #document { margin-top: 0; }
-
-            figure {
-                background: #fff;
-                border-color: #ccc;
-                box-shadow: none;
-            }
-
             .entry { break-inside: avoid; }
-            .entry time, #summary, a { color: #333; }
+            .entry time { color: #000; }
+            figure { background: #fff; border-color: #ccc; }
         }
-
-        @media (prefers-reduced-motion: reduce) {
-            .spinner { animation-duration: 2s; }
-        }
+        @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
     </style>
 </head>
-
 <body>
-    <main>
-        <div class="search">
-            <form id="search">
-                <input id="url"
-                    placeholder="https://example.com"
-                    aria-label="Website URL"
-                    autocomplete="url"
-                    spellcheck="false"
-                    required>
-
-                <button id="submit">Enter</button>
-            </form>
-
-            <div id="status" role="status" aria-live="polite" hidden>
-                <span id="spinner" class="spinner" hidden></span>
-                <span id="status-text"></span>
-                <button id="cancel" type="button" hidden>Stop</button>
-            </div>
-
-            <progress id="progress" max="1" value="0" hidden></progress>
+<main>
+    <div class="search">
+        <form id="search">
+            <input id="url" placeholder="https://example.com" aria-label="Website URL" autocomplete="url" spellcheck="false" required>
+            <button id="submit">Enter</button>
+        </form>
+        <div id="status" role="status" aria-live="polite" hidden>
+            <span id="spinner" class="spinner" hidden></span>
+            <span id="status-text"></span>
+            <button id="cancel" type="button" hidden>Stop</button>
         </div>
+        <progress id="progress" max="1" value="0" hidden></progress>
+    </div>
+    <section id="document" hidden>
+        <header class="document-head">
+            <h1 id="domain"></h1>
+            <div class="tools">
+                <button id="compare" disabled>Compare</button>
+                <button id="pdf" disabled>PDF</button>
+                <button id="slides" disabled title="Open the PPTX in the external Insuite Office viewer">Open PPTX</button>
+            </div>
+        </header>
+        <div id="gallery"></div>
+    </section>
+</main>
+<dialog id="comparison-dialog">
+    <div class="dialog-head">
+        <h2>Compare snapshots</h2>
+        <button id="close-compare">Close</button>
+    </div>
+    <div class="comparison">
+        <div><select id="left-date" aria-label="First month"></select><img id="left-image" alt="First snapshot"></div>
+        <div><select id="right-date" aria-label="Second month"></select><img id="right-image" alt="Second snapshot"></div>
+    </div>
+</dialog>
 
-        <section id="document" hidden>
-            <header class="document-head">
-                <h1 id="domain"></h1>
-            </header>
+<script>
+const $ = id => document.getElementById(id);
+const bases = { arquivo: "https://arquivo.pt/noFrame/replay/", wayback: "https://web.archive.org/web/" };
+const formatter = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" });
+let controller = null, exporting = false, records = [];
+const validPath = path => typeof path === "string" && /^\/images\/[a-f0-9]{16}\.png$/.test(path);
 
-            <div id="gallery"></div>
-        </section>
-    </main>
-
-    <script>
-        const $ = id => document.getElementById(id);
-
-        const bases = {
-            arquivo: "https://arquivo.pt/noFrame/replay/",
-            wayback: "https://web.archive.org/web/"
-        };
-
-        const formatter = new Intl.DateTimeFormat("en", {
-            month: "long",
-            timeZone: "UTC"
-        });
-
-        let controller = null;
-
-        function status(message, loading = false) {
-            $("status").hidden = !message;
-            $("status-text").textContent = message;
-            $("spinner").hidden = !loading;
-            $("cancel").hidden = !loading;
+function monthLabel(date) {
+    return formatter.format(new Date(Date.UTC(+date.slice(0, 4), +date.slice(4, 6) - 1, 1)));
+}
+function status(message, loading = false) {
+    $("status").hidden = !message;
+    $("status-text").textContent = message;
+    $("spinner").hidden = !loading;
+    $("cancel").hidden = !loading;
+}
+function refreshTools() {
+    $("submit").disabled = !!controller || exporting;
+    $("compare").disabled = records.length < 2;
+    $("pdf").disabled = $("slides").disabled = !records.length || !!controller || exporting;
+    for (const record of records) record.compare.disabled = records.length < 2;
+}
+function delay(ms, signal) {
+    return new Promise((resolve, reject) => {
+        if (signal.aborted) return reject(signal.reason);
+        const abort = () => { clearTimeout(timer); reject(signal.reason); };
+        const timer = setTimeout(() => { signal.removeEventListener("abort", abort); resolve(); }, ms);
+        signal.addEventListener("abort", abort, { once: true });
+    });
+}
+async function post(path, body, signal) {
+    for (let attempt = 0; ; attempt++) {
+        const response = await fetch(path, { method: "POST", headers: { "X-WebReplay": "1" }, body, signal });
+        if (response.ok) return response;
+        const error = Error(await response.text() || `HTTP ${response.status}`);
+        error.status = response.status;
+        if (!attempt && [502, 503, 504].includes(error.status)) {
+            await delay(2500, signal);
+            continue;
         }
-
-        function delay(ms, signal) {
-            return new Promise((resolve, reject) => {
-                if (signal.aborted)
-                    return reject(signal.reason);
-
-                const abort = () => {
-                    clearTimeout(timer);
-                    reject(signal.reason);
-                };
-
-                const timer = setTimeout(() => {
-                    signal.removeEventListener("abort", abort);
-                    resolve();
-                }, ms);
-
-                signal.addEventListener("abort", abort, { once: true });
-            });
+        throw error;
+    }
+}
+function canFallback(error) { return [429, 502, 503, 504].includes(error.status); }
+function monthly(rows, source) {
+    if (!Array.isArray(rows)) throw Error("Invalid archive response.");
+    const months = new Map();
+    for (const [date, url] of rows.filter(row => Array.isArray(row)
+        && typeof row[0] === "string" && /^\d{14}$/.test(row[0])
+        && typeof row[1] === "string" && /^https?:\/\//i.test(row[1]))
+        .sort((a, b) => a[0].localeCompare(b[0]))) {
+        const key = date.slice(0, 6);
+        if (+key.slice(4) < 1 || +key.slice(4) > 12) continue;
+        if (!months.has(key)) months.set(key, [date, url, source]);
+    }
+    return [...months.values()];
+}
+async function loadIndex(url, cursor, source, signal) {
+    let response;
+    if (source === "arquivo") {
+        try { response = await post("/api", `${url}\n${cursor}`, signal); }
+        catch (error) {
+            if (signal.aborted || !canFallback(error)) throw error;
+            source = "wayback";
         }
+    }
+    if (source === "wayback") response = await post("/wayback-api", `${url}\n${cursor}`, signal);
+    const data = source === "arquivo"
+        ? (await response.text()).split(/\r?\n/).filter(line => line.trim())
+            .map(line => JSON.parse(line)).map(row => [String(row.timestamp ?? ""), row.url])
+        : await response.json();
+    const rows = monthly(data, source);
+    const count = source === "wayback" ? Math.max(0, data.length - 1) : data.length;
+    return { rows, source, more: count >= 12 };
+}
+async function capture(row, signal) {
+    let [date, url, source] = row;
+    if (source === "arquivo") {
+        try {
+            const response = await post("/capture", `${date}\n${url}`, signal);
+            return { path: await response.text(), link: `${bases.arquivo}${date}/${url}` };
+        } catch (error) {
+            if (signal.aborted || !canFallback(error)) throw error;
+        }
+        try {
+            const data = await (await post("/lookup", `${date}\n${url}`, signal)).json();
+            const closest = data.archived_snapshots?.closest;
+            const match = closest?.url?.match(/^https?:\/\/web\.archive\.org\/web\/(\d{14})\/(https?:\/\/.+)$/i);
+            if (!closest?.available || !match || match[1] !== closest.timestamp || match[1].slice(0, 6) !== date.slice(0, 6))
+                throw Error("No Wayback capture in this month.");
+            [, date, url] = match;
+        } catch (error) { error.wayback = true; throw error; }
+    }
+    try {
+        const response = await post("/wayback-capture", `${date}\n${url}`, signal);
+        return { path: await response.text(), link: `${bases.wayback}${date}/${url}` };
+    } catch (error) { error.wayback = true; throw error; }
+}
 
-        async function post(path, body, signal) {
-            for (let attempt = 0; ; attempt++) {
-                const response = await fetch(path, {
-                    method: "POST",
-                    headers: { "X-WebReplay": "1" },
-                    body,
-                    signal
-                });
+function slot([date, url, source]) {
+    const year = date.slice(0, 4);
+    let group = $("gallery").querySelector(`[data-year="${year}"]`);
+    if (!group) {
+        group = document.createElement("section"); group.className = "year-group";
+        group.dataset.year = year; group.hidden = true;
+        const heading = document.createElement("h2"); heading.textContent = year;
+        group.append(heading); $("gallery").append(group);
+    }
+    const entry = document.createElement("article"); entry.className = "entry"; entry.hidden = true;
+    const time = document.createElement("time"); time.dateTime = `${year}-${date.slice(4, 6)}`;
+    time.textContent = monthLabel(date).replace(` ${year}`, "");
+    const figure = document.createElement("figure"), image = document.createElement("img");
+    image.width = 1280; image.height = 720; image.loading = "lazy"; image.decoding = "async";
+    image.alt = `Website snapshot, ${monthLabel(date)}`;
+    const caption = document.createElement("figcaption");
+    const tools = document.createElement("div"); tools.className = "tools";
+    const link = document.createElement("a"); link.href = `${bases[source]}${date}/${url}`;
+    link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "Original";
+    const compare = document.createElement("button"); compare.textContent = "Compare"; compare.disabled = true;
+    compare.onclick = () => openCompare(date);
+    const download = document.createElement("a"); download.className = "button"; download.textContent = "Download PNG";
+    tools.append(link, compare, download); caption.append(tools);
+    figure.append(image, caption); entry.append(time, figure); group.append(entry);
+    return { entry, image, group, link, compare, download };
+}
+function updateCompareOptions() {
+    for (const id of ["left-date", "right-date"]) {
+        const select = $(id), previous = select.value;
+        select.replaceChildren(...records.map(r => new Option(r.label, r.date)));
+        if (records.some(r => r.date === previous)) select.value = previous;
+    }
+}
+function openCompare(date) {
+    if (records.length < 2) return;
+    updateCompareOptions();
+    const index = date ? records.findIndex(r => r.date === date) : 0;
+    $("left-date").value = records[Math.max(0, index)].date;
+    $("right-date").value = records[date ? (index > 0 ? index - 1 : 1) : records.length - 1].date;
+    $("comparison-dialog").showModal();
+    showComparison();
+}
+function showComparison() {
+    const a = records.find(r => r.date === $("left-date").value);
+    const b = records.find(r => r.date === $("right-date").value);
+    if (!a || !b) return;
+    $("left-image").src = a.path;
+    $("left-image").alt = a.label;
+    $("right-image").src = b.path;
+    $("right-image").alt = b.label;
+}
+$("compare").onclick = () => openCompare();
+$("left-date").onchange = $("right-date").onchange = showComparison;
+$("close-compare").onclick = () => $("comparison-dialog").close();
 
-                if (response.ok)
-                    return response;
-
-                const error = Error(
-                    await response.text() || `HTTP ${response.status}`
-                );
-
-                error.status = response.status;
-
-                if (!attempt && [502, 503, 504].includes(error.status)) {
-                    await delay(2500, signal);
-                    continue;
-                }
-
-                throw error;
+// generate one landscape page for each saved month
+const encoder = new TextEncoder();
+const bytes = value => encoder.encode(value);
+function titleLabel(record, domain) {
+    return `${domain.length > 58 ? domain.slice(0, 55) + "..." : domain} / ${record.label}`;
+}
+function contain(width, height, x, y, w, h) {
+    const scale = Math.min(w / width, h / height);
+    const nw = width * scale, nh = height * scale;
+    return { x: x + (w - nw) / 2, y: y + (h - nh) / 2, w: nw, h: nh };
+}
+// preserve the original png in slides and lossless rgb in pdf
+async function exportPage(record, domain, type) {
+    const response = await fetch(record.path);
+    if (!response.ok) throw Error(`Missing screenshot: ${record.label}`);
+    const blob = await response.blob();
+    const image = await createImageBitmap(blob);
+    try {
+        let data;
+        if (type === "pptx") {
+            data = new Uint8Array(await blob.arrayBuffer());
+            if (data.length < 8 || ![137, 80, 78, 71, 13, 10, 26, 10].every((v, i) => data[i] === v))
+                throw Error("Invalid PNG screenshot.");
+        } else {
+            const canvas = document.createElement("canvas");
+            canvas.width = image.width; canvas.height = image.height;
+            const ctx = canvas.getContext("2d", { willReadFrequently: true });
+            ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(image, 0, 0);
+            const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            const rgb = new Uint8Array(image.width * image.height * 3);
+            for (let i = 0, j = 0; i < rgba.length; i += 4) {
+                rgb[j++] = rgba[i]; rgb[j++] = rgba[i + 1]; rgb[j++] = rgba[i + 2];
             }
+            const stream = new Blob([rgb]).stream().pipeThrough(new CompressionStream("deflate"));
+            data = new Uint8Array(await new Response(stream).arrayBuffer());
         }
+        return { data, width: image.width, height: image.height,
+            title: titleLabel(record, domain) };
+    } finally { image.close(); }
+}
+function pdfString(s) { return s.replace(/[^\x20-\x7e]/g, "?").replace(/[\\()]/g, c => "\\" + c); }
+function makePdf(pages) {
+    const parts = [], offsets = [0]; let length = 0;
+    function add(value) { const data = typeof value === "string" ? bytes(value) : value; parts.push(data); length += data.length; }
+    function obj(n, ...chunks) { offsets[n] = length; add(`${n} 0 obj\n`); chunks.forEach(add); add("\nendobj\n"); }
+    add("%PDF-1.4\n"); add(new Uint8Array([37, 226, 227, 207, 211, 10]));
+    obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+    obj(2, `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${4 + i * 3} 0 R`).join(" ")}] >>`);
+    obj(3, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
+    pages.forEach((page, i) => {
+        const n = 4 + i * 3;
+        const pos = contain(page.width, page.height, 28, 24, 904, 465);
+        const content = `BT /F1 22 Tf 0 g 28 505 Td (${pdfString(page.title)}) Tj ET\nq\n${pos.w.toFixed(3)} 0 0 ${pos.h.toFixed(3)} ${pos.x.toFixed(3)} ${pos.y.toFixed(3)} cm\n/Im0 Do\nQ\n`;
+        obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 960 540] /Resources << /Font << /F1 3 0 R >> /XObject << /Im0 ${n + 2} 0 R >> >> /Contents ${n + 1} 0 R >>`);
+        obj(n + 1, `<< /Length ${bytes(content).length} >>\nstream\n${content}endstream`);
+        obj(n + 2, `<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${page.data.length} >>\nstream\n`, page.data, "\nendstream");
+    });
+    const xref = length;
+    add(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);
+    for (let i = 1; i < offsets.length; i++) add(`${String(offsets[i]).padStart(10, "0")} 00000 n \n`);
+    add(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    return new Blob(parts, { type: "application/pdf" });
+}
 
-        function canFallback(error) {
-            return [429, 502, 503, 504].includes(error.status);
+// package the presentation as a standard uncompressed zip
+const crcTable = Uint32Array.from({ length: 256 }, (_, n) => {
+    for (let k = 0; k < 8; k++) n = (n >>> 1) ^ ((n & 1) ? 0xedb88320 : 0);
+    return n >>> 0;
+});
+function crc32(data) {
+    let crc = 0xffffffff;
+    for (const byte of data) crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 255];
+    return (crc ^ 0xffffffff) >>> 0;
+}
+function zip(files) {
+    const parts = [], directory = []; let offset = 0, size = 0;
+    for (const [name, value] of files) {
+        const path = bytes(name), data = typeof value === "string" ? bytes(value) : value;
+        if (offset + data.length + 30 + path.length > 0xffffffff) throw Error("Presentation is too large.");
+        const crc = crc32(data);
+        const local = new DataView(new ArrayBuffer(30));
+        local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(12, 33, true);
+        local.setUint32(14, crc, true); local.setUint32(18, data.length, true); local.setUint32(22, data.length, true); local.setUint16(26, path.length, true);
+        const central = new DataView(new ArrayBuffer(46));
+        central.setUint32(0, 0x02014b50, true); central.setUint16(4, 20, true); central.setUint16(6, 20, true); central.setUint16(14, 33, true);
+        central.setUint32(16, crc, true); central.setUint32(20, data.length, true); central.setUint32(24, data.length, true); central.setUint16(28, path.length, true); central.setUint32(42, offset, true);
+        parts.push(local.buffer, path, data); directory.push(central.buffer, path);
+        offset += 30 + path.length + data.length; size += 46 + path.length;
+    }
+    if (files.length > 65535 || offset + size > 0xffffffff) throw Error("Presentation is too large.");
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+    end.setUint32(12, size, true); end.setUint32(16, offset, true);
+    return new Blob([...parts, ...directory, end.buffer], { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
+}
+function makeSlides(pages) {
+    const files = [];
+    const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    const p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+    const a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+    const r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    const ns = `xmlns:p="${p}" xmlns:a="${a}" xmlns:r="${r}"`;
+    const add = (name, value) => files.push([name, xml + value]);
+    const relationships = rows => `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rows.map(([id, type, target]) => `<Relationship Id="${id}" Type="${r}/${type}" Target="${target}"/>`).join("")}</Relationships>`;
+    const root = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+    const tree = content => `<p:cSld><p:spTree>${root}${content || ""}</p:spTree></p:cSld>`;
+    const colorMap = '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>';
+    const override = '<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>';
+    const types = [["/ppt/presentation.xml", "presentation.main"], ["/ppt/slideMasters/slideMaster1.xml", "slideMaster"], ["/ppt/slideLayouts/slideLayout1.xml", "slideLayout"]];
+    pages.forEach((_, i) => types.push([`/ppt/slides/slide${i + 1}.xml`, "slide"]));
+    add("[Content_Types].xml", `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/>${types.map(([name, type]) => `<Override PartName="${name}" ContentType="application/vnd.openxmlformats-officedocument.presentationml.${type}+xml"/>`).join("")}<Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/></Types>`);
+    add("_rels/.rels", relationships([["rId1", "officeDocument", "ppt/presentation.xml"]]));
+    const slideIds = pages.map((_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 2}"/>`).join("");
+    add("ppt/presentation.xml", `<p:presentation ${ns}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>${slideIds}</p:sldIdLst><p:sldSz cx="12192000" cy="6858000" type="screen16x9"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`);
+    add("ppt/_rels/presentation.xml.rels", relationships([["rId1", "slideMaster", "slideMasters/slideMaster1.xml"], ...pages.map((_, i) => [`rId${i + 2}`, "slide", `slides/slide${i + 1}.xml`])]));
+    add("ppt/slideMasters/slideMaster1.xml", `<p:sldMaster ${ns}>${tree()}${colorMap}<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>`);
+    add("ppt/slideMasters/_rels/slideMaster1.xml.rels", relationships([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ["rId2", "theme", "../theme/theme1.xml"]]));
+    add("ppt/slideLayouts/slideLayout1.xml", `<p:sldLayout ${ns} type="blank" preserve="1">${tree()}${override}</p:sldLayout>`);
+    add("ppt/slideLayouts/_rels/slideLayout1.xml.rels", relationships([["rId1", "slideMaster", "../slideMasters/slideMaster1.xml"]]));
+    const colors = ["dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"].map((name, i) => `<a:${name}><a:srgbClr val="${i === 1 || i === 3 ? "FFFFFF" : "000000"}"/></a:${name}>`).join("");
+    const font = name => `<a:${name}><a:latin typeface="Arial"/><a:ea typeface=""/><a:cs typeface=""/></a:${name}>`;
+    const fill = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>';
+    const line = `<a:ln w="9525">${fill}<a:prstDash val="solid"/></a:ln>`;
+    add("ppt/theme/theme1.xml", `<a:theme xmlns:a="${a}" name="WebReplay"><a:themeElements><a:clrScheme name="Monochrome">${colors}</a:clrScheme><a:fontScheme name="Arial">${font("majorFont")}${font("minorFont")}</a:fontScheme><a:fmtScheme name="Simple"><a:fillStyleLst>${fill.repeat(3)}</a:fillStyleLst><a:lnStyleLst>${line.repeat(3)}</a:lnStyleLst><a:effectStyleLst>${'<a:effectStyle><a:effectLst/></a:effectStyle>'.repeat(3)}</a:effectStyleLst><a:bgFillStyleLst>${fill.repeat(3)}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`);
+    const esc = text => String(text).replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&apos;"})[c]);
+    const transform = (x, y, w, h) => `<a:xfrm><a:off x="${Math.round(x)}" y="${Math.round(y)}"/><a:ext cx="${Math.round(w)}" cy="${Math.round(h)}"/></a:xfrm>`;
+    function textBox(id, name, text, y, h, fontSize, color, bold = false) {
+        return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${transform(355600, y, 11480800, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0"/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="${fontSize}" b="${bold ? 1 : 0}"><a:solidFill><a:srgbClr val="${color}"/></a:solidFill><a:latin typeface="Arial"/></a:rPr><a:t>${esc(text)}</a:t></a:r><a:endParaRPr lang="en-US"/></a:p></p:txBody></p:sp>`;
+    }
+    pages.forEach((page, i) => {
+        const n = i + 1;
+        const pos = contain(page.width, page.height, 355600, 700000, 11480800, 5900000);
+        const picture = `<p:pic><p:nvPicPr><p:cNvPr id="4" name="Snapshot"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${transform(pos.x, pos.y, pos.w, pos.h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+        const shapes = textBox(2, "Title", page.title, 190500, 380000, 2200, "000000", true) + picture;
+        add(`ppt/slides/slide${n}.xml`, `<p:sld ${ns}>${tree(shapes)}${override}</p:sld>`);
+        add(`ppt/slides/_rels/slide${n}.xml.rels`, relationships([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ["rId2", "image", `../media/image${n}.png`]]));
+        files.push([`ppt/media/image${n}.png`, page.data]);
+    });
+    return zip(files);
+}
+
+function downloadFile(blob, name) {
+    const url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+function filename(domain) { return domain.replace(/[^a-zA-Z0-9._-]/g, "_"); }
+async function exportPdf() {
+    if (!records.length || exporting || controller) return;
+    exporting = true; refreshTools();
+    const domain = $("domain").textContent;
+    try {
+        const pages = [];
+        for (const record of records) {
+            status(`Preparing PDF (${pages.length + 1}/${records.length})...`);
+            pages.push(await exportPage(record, domain, "pdf"));
         }
+        downloadFile(makePdf(pages), `${filename(domain)}-history.pdf`);
+        status("");
+    } catch (error) { status(`Export failed: ${error.message}`); }
+    finally { exporting = false; refreshTools(); }
+}
+$("pdf").onclick = exportPdf;
 
-        function monthly(rows, source) {
-            if (!Array.isArray(rows))
-                throw Error("Invalid archive response.");
+// run the viewer in the new tab so the editor receives messages from its parent
+function runOfficeViewer() {
+    const OFFICE = "https://office.inled.es";
+    const { blob, name, domain, origin } = window.webreplayDeck;
+    delete window.webreplayDeck;
+    const notice = document.getElementById("office-status");
+    const download = document.getElementById("office-download");
+    const manual = document.getElementById("office-manual");
+    download.href = URL.createObjectURL(blob);
+    download.download = name;
+    download.hidden = false;
+    notice.textContent = "Loading Insuite Office...";
 
-            const months = new Map();
+    const frame = document.createElement("iframe");
+    frame.title = "Insuite Office PowerPoint viewer";
+    frame.style.cssText = "width:100%;flex:1;min-height:0;border:0;background:#fff";
+    frame.allow = "fullscreen";
+    frame.allowFullscreen = true;
+    const id = `webreplay-${Date.now()}`;
+    let sent = false, timeout;
 
-            for (const [date, url] of rows.filter(row =>
-                Array.isArray(row)
-                && typeof row[0] === "string"
-                && /^\d{14}$/.test(row[0])
-                && typeof row[1] === "string"
-                && /^https?:\/\//i.test(row[1])
-            ).sort((a, b) => a[0].localeCompare(b[0]))) {
-
-                const key = date.slice(0, 6);
-
-                if (+key.slice(4) < 1 || +key.slice(4) > 12)
-                    continue;
-
-                if (!months.has(key))
-                    months.set(key, [date, url, source]);
-            }
-
-            return [...months.values()];
-        }
-
-        async function loadIndex(url, cursor, source, signal) {
-            let response;
-
-            if (source === "arquivo") {
-                try {
-                    response = await post(
-                        "/api", `${url}\n${cursor}`, signal
-                    );
-                } catch (error) {
-                    if (signal.aborted || !canFallback(error))
-                        throw error;
-
-                    source = "wayback";
-                }
-            }
-
-            if (source === "wayback") {
-                response = await post(
-                    "/wayback-api", `${url}\n${cursor}`, signal
-                );
-            }
-
-            const data = source === "arquivo"
-                ? (await response.text())
-                    .split(/\r?\n/)
-                    .filter(line => line.trim())
-                    .map(line => JSON.parse(line))
-                    .map(row => [String(row.timestamp ?? ""), row.url])
-                : await response.json();
-
-            const rows = monthly(data, source);
-
-            const count = source === "wayback"
-                ? Math.max(0, data.length - 1)
-                : data.length;
-
-            return {
-                rows,
-                source,
-                more: count >= 12
-            };
-        }
-
-        async function capture(row, signal) {
-            let [date, url, source] = row;
-
-            if (source === "arquivo") {
-                try {
-                    const response = await post(
-                        "/capture", `${date}\n${url}`, signal
-                    );
-
-                    return {
-                        path: await response.text(),
-                        link: `${bases.arquivo}${date}/${url}`
-                    };
-
-                } catch (error) {
-                    if (signal.aborted || !canFallback(error))
-                        throw error;
-                }
-
-                try {
-                    const response = await post(
-                        "/lookup", `${date}\n${url}`, signal
-                    );
-
-                    const data = await response.json();
-                    const closest = data.archived_snapshots?.closest;
-
-                    const match = closest?.url?.match(
-                        /^https?:\/\/web\.archive\.org\/web\/(\d{14})\/(https?:\/\/.+)$/i
-                    );
-
-                    if (!closest?.available || !match
-                        || match[1] !== closest.timestamp
-                        || match[1].slice(0, 6) !== date.slice(0, 6)) {
-                        throw Error("No Wayback capture in this month.");
-                    }
-
-                    [, date, url] = match;
-
-                } catch (error) {
-                    error.wayback = true;
-                    throw error;
-                }
-            }
-
+    function cleanup() {
+        clearTimeout(timeout);
+        window.removeEventListener("message", receive);
+    }
+    function failed(message) {
+        cleanup();
+        notice.textContent = message;
+        manual.hidden = false;
+    }
+    async function receive(event) {
+        if (event.origin !== OFFICE || event.source !== frame.contentWindow) return;
+        const data = event.data;
+        if (!data || typeof data !== "object") return;
+        if (data.type === "document:ready" && !sent) {
+            sent = true;
+            notice.textContent = "Opening presentation...";
+            clearTimeout(timeout);
+            timeout = setTimeout(() => failed("Viewer did not confirm opening. Download the PPTX and open it manually."), 120000);
             try {
-                const response = await post(
-                    "/wayback-capture", `${date}\n${url}`, signal
-                );
-
-                return {
-                    path: await response.text(),
-                    link: `${bases.wayback}${date}/${url}`
-                };
-
+                const buffer = await blob.arrayBuffer();
+                frame.contentWindow.postMessage({
+                    id,
+                    type: "document:open-buffer",
+                    payload: { fileName: name, buffer, readonly: true }
+                }, OFFICE, [buffer]);
             } catch (error) {
-                error.wayback = true;
-                throw error;
+                failed("Could not send presentation: " + error.message);
+            }
+        } else if (sent && (data.id === id || data.id == null)) {
+            if (data.type === "document:opened") {
+                cleanup();
+                notice.textContent = domain;
+            } else if (data.type === "document:error") {
+                failed("Viewer could not open the file. Download the PPTX and open it manually.");
             }
         }
+    }
+    window.addEventListener("message", receive);
+    timeout = setTimeout(() => failed("Viewer did not load. Download the PPTX and open it manually."), 120000);
+    window.addEventListener("pagehide", cleanup, { once: true });
+    frame.src = `${OFFICE}/editor?embed=1&embedOrigin=${encodeURIComponent(origin)}`;
+    document.body.append(frame);
+}
 
-        function slot([date, url, source]) {
-            const year = date.slice(0, 4);
+// create the presentation and open the external office viewer
+async function openPresentation() {
+    if (!records.length || controller || exporting) return;
+    const tab = window.open("about:blank", "_blank");
+    if (!tab) return status("Allow popups to open the presentation.");
 
-            let group = $("gallery").querySelector(
-                `[data-year="${year}"]`
-            );
+    tab.opener = null;
+    const doc = tab.document;
+    doc.title = "WebReplay presentation";
+    doc.body.style.cssText = "margin:0;height:100dvh;display:flex;flex-direction:column;background:#000;color:#fff;font:14px system-ui,sans-serif";
 
-            if (!group) {
-                group = document.createElement("section");
+    const bar = doc.createElement("header");
+    bar.style.cssText = "display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid #444;flex-wrap:wrap";
+    const notice = doc.createElement("span");
+    notice.id = "office-status";
+    notice.textContent = "Preparing presentation...";
+    notice.style.flex = "1";
+    const download = doc.createElement("a");
+    download.id = "office-download";
+    download.textContent = "Download PPTX";
+    download.style.cssText = "color:#fff;text-decoration:underline";
+    download.hidden = true;
+    const manual = doc.createElement("a");
+    manual.id = "office-manual";
+    manual.href = "https://office.inled.es/";
+    manual.target = "_blank";
+    manual.rel = "noopener noreferrer";
+    manual.textContent = "Open viewer manually";
+    manual.style.color = "#fff";
+    manual.hidden = true;
+    bar.append(notice, download, manual);
+    doc.body.append(bar);
 
-                group.className = "year-group";
-                group.dataset.year = year;
-                group.hidden = true;
-
-                const heading = document.createElement("h2");
-
-                heading.textContent = year;
-
-                group.append(heading);
-                $("gallery").append(group);
-            }
-
-            const entry = document.createElement("article");
-
-            entry.className = "entry";
-            entry.hidden = true;
-
-            const time = document.createElement("time");
-
-            time.dateTime = `${year}-${date.slice(4, 6)}`;
-
-            time.textContent = formatter.format(
-                new Date(Date.UTC(+year, +date.slice(4, 6) - 1, 1))
-            );
-
-            const figure = document.createElement("figure");
-            const image = document.createElement("img");
-
-            image.width = 1280;
-            image.height = 720;
-            image.loading = "lazy";
-            image.decoding = "async";
-            image.alt = `Website snapshot, ${time.textContent} ${year}`;
-
-            const caption = document.createElement("figcaption");
-            const link = document.createElement("a");
-
-            link.href = `${bases[source]}${date}/${url}`;
-            link.target = "_blank";
-            link.rel = "noopener noreferrer";
-            link.textContent = "Original capture";
-
-            caption.append(link);
-            figure.append(image, caption);
-            entry.append(time, figure);
-            group.append(entry);
-
-            return { entry, image, group, link };
+    exporting = true;
+    refreshTools();
+    const domain = $("domain").textContent;
+    const name = `${filename(domain)}-history.pptx`;
+    try {
+        const pages = [];
+        for (const record of records) {
+            if (tab.closed) throw Error("Presentation tab was closed.");
+            notice.textContent = `Preparing slide ${pages.length + 1} of ${records.length}...`;
+            pages.push(await exportPage(record, domain, "pptx"));
         }
+        if (tab.closed) throw Error("Presentation tab was closed.");
+        const blob = makeSlides(pages);
+        tab.webreplayDeck = { blob, name, domain, origin: location.origin };
+        const script = doc.createElement("script");
+        script.textContent = `(${runOfficeViewer.toString()})();`;
+        doc.body.append(script);
+        status("");
+    } catch (error) {
+        if (!tab.closed) notice.textContent = error.message;
+        status(`Presentation failed: ${error.message}`);
+    } finally {
+        exporting = false;
+        refreshTools();
+    }
+}
+$("slides").onclick = openPresentation;
 
-        $("search").onsubmit = async event => {
-            event.preventDefault();
-
-            if (controller) return;
-
-            let url;
-
-            try {
-                const input = $("url").value.trim();
-
-                url = new URL(
-                    input.includes("://") ? input : `https://${input}`
-                );
-
-                if (!/^https?:$/.test(url.protocol)
-                    || url.username || url.password) {
-                    throw Error();
-                }
-
-                url.hash = "";
-
-            } catch {
-                return status("Enter a valid website URL.");
-            }
-
-            const run = new AbortController();
-
-            controller = run;
-
-            const { signal } = run;
-
-            $("submit").disabled = true;
-            $("submit").textContent = "Loading";
-            $("document").hidden = true;
-            $("gallery").replaceChildren();
-            $("progress").hidden = true;
-
-            status("Finding snapshots...", true);
-
-            let saved = 0;
-            let lastError = "";
-            let searchError = "";
-            let fatal = "";
-
-            try {
-                const first = await loadIndex(
-                    url.href, "first", "arquivo", signal
-                );
-
-                const rows = first.rows;
-
-                if (!rows.length)
-                    throw Error("No archived snapshots found.");
-
-                const entries = rows.map(slot);
-
-                $("domain").textContent = url.hostname;
-                $("document").hidden = false;
-                $("progress").hidden = false;
-
-                let done = 0;
-
-                const update = () => {
-                    $("progress").max = rows.length;
-                    $("progress").value = done;
-
-                    status("Loading snapshots...", true);
-                };
-
-                update();
-
-                const more = first.more ? (async () => {
-                    try {
-                        const last = rows.at(-1)[0];
-
-                        const year = +last.slice(0, 4);
-                        const month = +last.slice(4, 6);
-
-                        const cursor =
-                            `${year + (month === 12 ? 1 : 0)}` +
-                            String(month % 12 + 1).padStart(2, "0");
-
-                        const extra = (
-                            await loadIndex(
-                                url.href,
-                                cursor,
-                                first.source,
-                                signal
-                            )
-                        ).rows.filter(
-                            ([date]) => date.slice(0, 6) >= cursor
-                        );
-
-                        if (signal.aborted) return;
-
-                        entries.push(...extra.map(slot));
-                        rows.push(...extra);
-
-                        update();
-
-                    } catch (error) {
-                        if (!signal.aborted)
-                            searchError = error.message;
-                    }
-                })() : Promise.resolve();
-
-                // use one worker to avoid overloading either archive
-                for (let i = 0; !signal.aborted; i++) {
-                    if (i >= rows.length) {
-                        await more;
-
-                        if (signal.aborted || i >= rows.length)
-                            break;
-                    }
-
-                    const { entry, image, group, link } = entries[i];
-
-                    try {
-                        const result = await capture(rows[i], signal);
-
-                        if (!/^\/images\/[a-f0-9]{16}\.png$/.test(result.path))
-                            throw Error("Invalid screenshot path.");
-
-                        if (signal.aborted) break;
-
-                        image.src = result.path;
-                        link.href = result.link;
-                        entry.hidden = false;
-                        group.hidden = false;
-
-                        saved++;
-
-                    } catch (error) {
-                        if (signal.aborted) break;
-
-                        entry.remove();
-
-                        lastError = error.message;
-
-                        if (error.wayback && [429, 501].includes(error.status)) {
-                            fatal = error.status === 429
-                                ? "Both archives are temporarily unavailable."
-                                : error.message;
-
-                            run.abort();
-                            break;
-                        }
-                    }
-
-                    done++;
-                    update();
-                }
-
-                await more;
-
-                if (!saved)
-                    $("document").hidden = true;
-
-                status(fatal || (
-                    signal.aborted ? "" :
-                    searchError || (
-                        !saved
-                            ? `No usable snapshots found. ${lastError}`
-                            : ""
-                    )
-                ));
-
-            } catch (error) {
-                if (!saved)
-                    $("document").hidden = true;
-
-                status(signal.aborted ? "" : error.message);
-
-            } finally {
-                $("progress").hidden = true;
-                $("submit").disabled = false;
-                $("submit").textContent = "Enter";
-
-                controller = null;
-            }
+$("search").onsubmit = async event => {
+    event.preventDefault();
+    if (controller || exporting) return;
+    let url;
+    try {
+        const input = $("url").value.trim();
+        url = new URL(input.includes("://") ? input : `https://${input}`);
+        if (!/^https?:$/.test(url.protocol) || url.username || url.password) throw Error();
+        url.hash = "";
+    } catch { return status("Enter a valid website URL."); }
+    const run = new AbortController(); controller = run;
+    const { signal } = run;
+    records = [];
+    if ($("comparison-dialog").open) $("comparison-dialog").close();
+    refreshTools();
+    $("submit").textContent = "Loading"; $("document").hidden = true;
+    $("gallery").replaceChildren(); $("progress").hidden = true;
+    status("Finding snapshots...", true);
+    let lastError = "", searchError = "", fatal = "";
+    try {
+        const first = await loadIndex(url.href, "first", "arquivo", signal);
+        const rows = first.rows;
+        if (!rows.length) throw Error("No archived snapshots found.");
+        const entries = rows.map(slot);
+        $("domain").textContent = url.hostname; $("document").hidden = false; $("progress").hidden = false;
+        let done = 0;
+        const update = () => {
+            $("progress").max = rows.length; $("progress").value = done;
+            status("Loading snapshots...", true);
         };
+        update();
+        const more = first.more ? (async () => {
+            try {
+                const last = rows.at(-1)[0], year = +last.slice(0, 4), month = +last.slice(4, 6);
+                const cursor = `${year + (month === 12 ? 1 : 0)}${String(month % 12 + 1).padStart(2, "0")}`;
+                const extra = (await loadIndex(url.href, cursor, first.source, signal)).rows.filter(([date]) => date.slice(0, 6) >= cursor);
+                if (signal.aborted) return;
+                entries.push(...extra.map(slot)); rows.push(...extra); update();
+            } catch (error) { if (!signal.aborted) searchError = error.message; }
+        })() : Promise.resolve();
+        for (let i = 0; !signal.aborted; i++) {
+            if (i >= rows.length) { await more; if (signal.aborted || i >= rows.length) break; }
+            const view = entries[i], date = rows[i][0];
+            try {
+                const result = await capture(rows[i], signal);
+                if (!validPath(result.path)) throw Error("Invalid screenshot path.");
+                if (signal.aborted) break;
+                const record = { date, label: monthLabel(date), path: result.path, compare: view.compare };
+                view.image.src = result.path; view.link.href = result.link;
+                view.download.href = result.path; view.download.download = `${filename(url.hostname)}-${date.slice(0, 6)}.png`;
+                view.entry.hidden = false; view.group.hidden = false;
+                records.push(record); refreshTools();
+                if ($("comparison-dialog").open) updateCompareOptions();
+            } catch (error) {
+                if (signal.aborted) break;
+                view.entry.remove(); lastError = error.message;
+                if (error.wayback && [429, 501].includes(error.status)) {
+                    fatal = error.status === 429 ? "Both archives are temporarily unavailable." : error.message;
+                    run.abort(); break;
+                }
+            }
+            done++; update();
+        }
+        await more;
+        if (!records.length) $("document").hidden = true;
+        status(fatal || (signal.aborted ? "" : searchError || (!records.length ? `No usable snapshots found. ${lastError}` : "")));
+    } catch (error) {
+        if (!records.length) $("document").hidden = true;
+        status(signal.aborted ? "" : error.message);
+    } finally {
+        $("progress").hidden = true; $("submit").textContent = "Enter";
+        controller = null; refreshTools();
+    }
+};
+$("cancel").onclick = () => controller?.abort();
 
-        $("cancel").onclick = () => controller?.abort();
-    </script>
+</script>
 </body>
 </html>
